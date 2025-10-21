@@ -1,0 +1,54 @@
+services:
+  # Application NestJS
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: pokedex-api
+    ports:
+      - '3000:3000'
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: npm run start:dev
+    depends_on:
+      - mongo
+      - redis
+    networks:
+      - pokedex-network
+    restart: unless-stopped
+
+  # MongoDB
+  mongo:
+    image: mongo:7
+    container_name: pokedex-mongo
+    ports:
+      - '27016:27017'
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - pokedex-network
+    restart: unless-stopped
+
+  # Redis
+  redis:
+    image: redis:7-alpine
+    container_name: pokedex-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    networks:
+      - pokedex-network
+    restart: unless-stopped
+
+networks:
+  pokedex-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  redis-data:

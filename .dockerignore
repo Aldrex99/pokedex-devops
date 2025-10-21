@@ -1,0 +1,2 @@
+# Ne pas commiter le fichier .env dans Git
+.env
