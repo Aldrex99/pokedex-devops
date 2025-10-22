@@ -1,0 +1,114 @@
+services:
+  # Application NestJS - Production
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    image: pokedex-api:latest
+    container_name: pokedex-api-prod
+    ports:
+      - '3000:3000'
+    env_file:
+      - .env.production
+    environment:
+      - NODE_ENV=production
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - pokedex-network
+    restart: always
+    healthcheck:
+      test: ['CMD', 'wget', '--quiet', '--tries=1', '--spider', 'http://localhost:3000/']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  # MongoDB - Production
+  mongo:
+    image: mongo:7
+    container_name: pokedex-mongo-prod
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d:ro
+    env_file:
+      - .env.production
+    environment:
+      MONGO_INITDB_DATABASE: pokedex
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    networks:
+      - pokedex-network
+    restart: always
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # Redis - Production
+  redis:
+    image: redis:7
+    container_name: pokedex-redis-prod
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    env_file:
+      - .env.production
+    command: >
+      sh -c "redis-server
+      --appendonly yes
+      --requirepass $$REDIS_PASSWORD
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru"
+    networks:
+      - pokedex-network
+    restart: always
+    healthcheck:
+      test: ['CMD', 'sh', '-c', 'redis-cli --no-auth-warning -a $$REDIS_PASSWORD ping']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+networks:
+  pokedex-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
+    driver: local
+  redis-data:
+    driver: local

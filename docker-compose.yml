@@ -1,49 +1,71 @@
 services:
-  # Application NestJS
+  # Application NestJS - Development
   app:
     build:
       context: .
-      dockerfile: Dockerfile
-      target: development
-    container_name: pokedex-api
+      dockerfile: Dockerfile.dev
+    container_name: pokedex-api-dev
     ports:
       - '3000:3000'
+      - '9229:9229'
     env_file:
       - .env
+    environment:
+      - NODE_ENV=development
     volumes:
       - .:/app
       - /app/node_modules
-    command: npm run start:dev
     depends_on:
       - mongo
       - redis
     networks:
       - pokedex-network
     restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '--quiet', '--tries=1', '--spider', 'http://localhost:3000/']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
   # MongoDB
   mongo:
     image: mongo:7
-    container_name: pokedex-mongo
+    container_name: pokedex-mongo-dev
     ports:
       - '27016:27017'
     volumes:
       - mongo-data:/data/db
+    environment:
+      - MONGO_INITDB_DATABASE=pokedex
     networks:
       - pokedex-network
     restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
   # Redis
   redis:
     image: redis:7-alpine
-    container_name: pokedex-redis
+    container_name: pokedex-redis-dev
     ports:
       - '6379:6379'
     volumes:
       - redis-data:/data
+    command: redis-server --appendonly yes
     networks:
       - pokedex-network
     restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
 networks:
   pokedex-network:
@@ -51,4 +73,6 @@ networks:
 
 volumes:
   mongo-data:
+    driver: local
   redis-data:
+    driver: local

@@ -9,8 +9,9 @@ API REST pour gérer un mini Pokédex avec intégration de données météo et m
 - **Cache**: Redis
 - **Conteneurisation**: Docker + Docker Compose
 - **Documentation**: Swagger
+- **Tests**: Jest
 
-## 📋 Fonctionnalités
+## �📋 Fonctionnalités
 
 - ✅ CRUD complet pour les Pokémon
 - ✅ Géocodage automatique des villes (nom → latitude/longitude)
@@ -19,6 +20,7 @@ API REST pour gérer un mini Pokédex avec intégration de données météo et m
 - ✅ Seeder pour pré-remplir la base de données
 - ✅ Documentation API interactive (Swagger)
 - ✅ Architecture complètement dockerisée
+- ✅ Tests unitaires avec Jest
 
 ## 🛠️ Installation
 
@@ -27,7 +29,7 @@ API REST pour gérer un mini Pokédex avec intégration de données météo et m
 - Docker & Docker Compose installés
 - Une clé API OpenWeatherMap (gratuite) : [https://openweathermap.org/api](https://openweathermap.org/api)
 
-### Configuration
+### ⚡ Quick Start
 
 1. **Cloner le projet** (si depuis Git)
 
@@ -38,23 +40,33 @@ API REST pour gérer un mini Pokédex avec intégration de données météo et m
 
 2. **Configurer les variables d'environnement**
 
-   Modifiez le fichier `.env` et ajoutez votre clé API météo :
+   Copiez le fichier exemple et configurez-le :
+
+   ```bash
+   # Développement
+   cp .env.example .env
+
+   # Production
+   cp .env.production.example .env.production
+   ```
+
+   Modifiez `.env` et ajoutez votre clé API météo :
 
    ```env
    WEATHER_API_KEY=votre_clé_api_ici
    ```
 
-3. **Démarrer l'application avec Docker**
+3. **Démarrer en mode développement**
+
+   ```bash
+   docker-compose up
+   ```
+
+   Ou en arrière-plan :
 
    ```bash
    docker-compose up -d
    ```
-
-   Cette commande va :
-   - Construire l'image Docker de l'application
-   - Démarrer MongoDB
-   - Démarrer Redis
-   - Démarrer l'API NestJS
 
 4. **Vérifier que les services sont actifs**
 
@@ -63,11 +75,23 @@ API REST pour gérer un mini Pokédex avec intégration de données météo et m
    ```
 
    Vous devriez voir 3 conteneurs en cours d'exécution :
-   - `pokedex-api` (port 3000)
-   - `pokedex-mongo` (port 27017)
-   - `pokedex-redis` (port 6379)
+   - `pokedex-api-dev` (port 3000)
+   - `pokedex-mongo-dev` (port 27016)
+   - `pokedex-redis-dev` (port 6379)
 
-## 📊 Seeding de la base de données
+### Mode Production
+
+Pour démarrer en mode production optimisé :
+
+```bash
+# Build l'image de production
+docker-compose -f docker-compose.prod.yml build
+
+# Démarrer
+docker-compose -f docker-compose.prod.yml up -d
+```
+
+## �📊 Seeding de la base de données
 
 Pour pré-remplir la base avec des Pokémon :
 
